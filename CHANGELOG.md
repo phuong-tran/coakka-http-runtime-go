@@ -1,5 +1,16 @@
 # CoAkka HTTP Runtime for Go changelog
 
+## 2.3.2
+
+Second Go connector revision on Core generation **2.3**, using native SDK
+**2.3.0** and C ABI **10**. Go **1.23** remains the minimum.
+
+- Standardize the Go README with the CoAkka ecosystem format, including
+  installation, versioning, protocol selection, deployment, benchmarks,
+  support and sponsorship.
+- Keep the `/v2` import path and reuse the five SDK 2.3.0 archives and
+  checksums from v2.3.1. This is a documentation revision.
+
 ## 2.3.1
 
 Core generation **2.3**, native SDK **2.3.0**, C ABI **10**. The final `1`

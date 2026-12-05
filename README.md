@@ -43,10 +43,10 @@ product can run on its own. [Ecosystem overview](https://github.com/phuong-tran/
 
 Check the supported tools and native target in [Compatibility and versions](#compatibility-and-versions).
 
-### Install v2.3.1
+### Install v2.3.2
 
 Download `coakka-http-runtime-native-2.3.0-<suffix>.tar.gz` and
-`SHA256SUMS` from the [v2.3.1 GitHub Release](https://github.com/phuong-tran/coakka-http-runtime-go/releases/tag/v2.3.1).
+`SHA256SUMS` from the [SDK 2.3.0 release assets](https://github.com/phuong-tran/coakka-http-runtime-go/releases/tag/v2.3.1).
 Put both files in your application directory. Compare the archive's hash with
 its line in `SHA256SUMS` before extracting it. On macOS use
 `shasum -a 256 <archive>`, on Linux use `sha256sum <archive>`, and on Windows
@@ -56,11 +56,12 @@ Run `go mod init example.com/coakka-hello` if you are starting a new module.
 From that directory, fetch the Go connector.
 
 ```sh
-go get github.com/phuong-tran/coakka-http-runtime-go/v2@v2.3.1
+go get github.com/phuong-tran/coakka-http-runtime-go/v2@v2.3.2
 ```
 
 The Go tag supplies the connector source. The matching SDK archive supplies
-the headers and shared library for cgo. Use module v2.3.1 with native SDK 2.3.0.
+the headers and shared library for cgo. Use module v2.3.2 with native SDK 2.3.0.
+The existing 2.3.0 archives and their checksums also apply to this revision.
 
 On macOS or Linux, extract the archive and set these variables in the terminal
 where you will build and run the examples. The filename below is for macOS
@@ -165,10 +166,10 @@ Press Ctrl+C in the server terminal to stop it.
 
 ### Read the version
 
-In `2.3.1`, `2.3` is the Core generation and the final `1` is this
-connector's revision on that generation. The revision starts at `1` for
-each connector. A connector-only update can advance to `2.3.2` while using
-the same native SDK and checksums. This release uses Core SDK `2.3.0`
+In `2.3.2`, `2.3` is the Core generation and the final `2` is the
+second Go connector revision on that generation. This revision updates
+the package documentation and uses the same native SDK and checksums as
+v2.3.1. This release uses Core SDK `2.3.0`
 with C ABI 10. [Version and SDK compatibility](https://github.com/phuong-tran/coakka-publish/blob/main/coakka-http-runtime/docs/versions.md)
 
 ### Requirements
@@ -190,15 +191,17 @@ On Windows, put a cgo-compatible compiler for the selected architecture on
 
 ## Upgrade or migrate
 
-Keep `/v2` in both the module dependency and imports. Update the module and deploy the matching native SDK together. Rebuild the application and run the protocol smoke with the
-updated pin. [Release notes](https://github.com/phuong-tran/coakka-publish/blob/main/coakka-http-runtime/docs/release-2.3.1.md)
+Keep `/v2` in the module dependency and imports. To upgrade from v2.3.1,
+run the install command above and reuse your verified SDK 2.3.0. Rebuild
+the application and run its protocol smoke tests.
+[Go changelog](https://github.com/phuong-tran/coakka-http-runtime-go/blob/HEAD/CHANGELOG.md)
 
 ### Upgrade from v1
 
 1. Change imports of `github.com/phuong-tran/coakka-http-runtime-go` to
    `github.com/phuong-tran/coakka-http-runtime-go/v2`. The package name remains
    `coakkahttp`. Update dependencies that still import the v1 connector.
-2. Update the application to use the v2.3.1 Go module and the matching 2.3.0
+2. Update the application to use the v2.3.2 Go module and the matching 2.3.0
    native SDK. Replace the build and runtime library paths together.
 3. Run `go mod tidy` and `go test ./...` in your application.
 
