@@ -1,47 +1,52 @@
-# CoAkka HTTP Runtime for Go
+# coakka-http-runtime-go
 
 ![CoAkka](https://raw.githubusercontent.com/phuong-tran/coakka-samples/a539dfcd7dc8d93c5b1c61b1324899af13d47ca6/docs/common/assets/brand/coakka-logo.png)
 
-CoAkka HTTP Runtime is an embeddable HTTP server and client for Go. Use
-ordinary Go handlers to serve HTTP APIs, stream responses, send
-Server-Sent Events (SSE), handle WebSockets or call upstream services.
-The Go module uses cgo to call the shared native SDK for your platform.
+**Your work. Your language. Connected.**
 
-The CoAkka ecosystem provides polyglot tools for distributed applications,
-HTTP services and logging. CoAkka HTTP Runtime is the HTTP product and can
-be adopted independently.
+CoAkka HTTP Runtime is a native-backed HTTP server and client for Go in the polyglot CoAkka ecosystem. Its cross-platform Core uses bounded admission to limit how much work it accepts under load.
 
-[CoAkka ecosystem](https://github.com/phuong-tran/coakka-publish#choose-your-product) · [Raspberry Pi 5 benchmarks](https://github.com/phuong-tran/coakka-publish/blob/main/coakka-http-runtime/benchmark/README.md) · [GitHub Sponsors](https://github.com/sponsors/phuong-tran) · [Ko-fi](https://ko-fi.com/phuongnamtran)
+[CoAkka Portal](https://coakka.io) · [Benchmarks](https://github.com/phuong-tran/coakka-publish/blob/main/coakka-http-runtime/benchmark/README.md) · [Pi 5 replay guide](https://github.com/phuong-tran/coakka-publish/blob/main/docs/pi5-benchmark-quickstart.md)
 
-## Requirements
+[CoAkka Runtime](https://github.com/phuong-tran/coakka-publish/tree/main/coakka-runtime) connects named application handlers across languages and processes for requests, replies and events.
+[CoAkka Logger](https://github.com/phuong-tran/coakka-samples/blob/main/docs/coakka-logger/README.md) provides bounded application logging with explicit acceptance and delivery outcomes.
 
-Use Go 1.23 or newer, cgo, and a C11 compiler for your target. Run
-`go env GOOS GOARCH` to choose the SDK for the application you will build.
-For WSL2, select the Linux row for the architecture reported by Go.
+## Contents
 
-| `GOOS/GOARCH` | Platform | SDK archive suffix |
-| --- | --- | --- |
-| `darwin/arm64` | macOS 11 or newer | `macos-aarch64` |
-| `linux/amd64` | Linux x86-64, glibc 2.28 or newer | `linux-x86_64` |
-| `linux/arm64` | Linux ARM64, glibc 2.28 or newer | `linux-aarch64` |
-| `windows/amd64` | Windows x64 | `windows-x86_64` |
-| `windows/arm64` | Windows ARM64 | `windows-aarch64` |
+- [Overview](#overview)
+- [Install and quickstart](#install-and-quickstart)
+- [Compatibility and versions](#compatibility-and-versions)
+- [Upgrade or migrate](#upgrade-or-migrate)
+- [Features and guides](#features-and-guides)
+  - [Listener and protocol selection](#listener-and-protocol-selection)
+  - [Handler swap and route updates](#handler-swap-and-route-updates)
+- [Deployment](#deployment)
+- [Samples, benchmarks and support](#samples-benchmarks-and-support)
+- [Sponsorship](#sponsorship)
+- [License](#license)
 
-On Windows, put a cgo-compatible compiler for the selected architecture on
-`PATH` or point `CC` to it. Use a directory without spaces for the extracted SDK.
+## Overview
 
-## Read the version
+CoAkka HTTP Runtime is an embeddable HTTP server and client. Serve a frontend
+and an HTTP API, deliver files, stream requests or responses, push updates
+using Server-Sent Events or WebSocket, and call upstream HTTP services. Your
+application defines the handlers. The shared native Core owns HTTP I/O,
+route matching, bounded admission and connection lifecycle.
 
-In `2.3.1`, `2.3` is the Core generation and the final `1` is this
-connector's revision on that generation. The revision starts at `1` for
-each connector. A connector-only update can advance to `2.3.2` while using
-the same native SDK and checksums. This release uses Core SDK `2.3.0`
-with C ABI 10. [Version and SDK compatibility](https://github.com/phuong-tran/coakka-publish/blob/main/coakka-http-runtime/docs/versions.md)
+CoAkka is a polyglot ecosystem. For example, HTTP Runtime can deliver an
+order page and expose `POST /orders`. The handler can ask a pricing worker
+through CoAkka Runtime and record the outcome with CoAkka Logger. Each
+product can run on its own. [Ecosystem overview](https://github.com/phuong-tran/coakka-publish/blob/main/docs/common/ecosystem-overview.md) ·
+[Serve a frontend and backend](https://github.com/phuong-tran/coakka-publish/blob/main/docs/coakka-http-runtime/explanation/frontend-and-backend.md)
 
-## Install v2.3.1
+## Install and quickstart
+
+Check the supported tools and native target in [Compatibility and versions](#compatibility-and-versions).
+
+### Install v2.3.2
 
 Download `coakka-http-runtime-native-2.3.0-<suffix>.tar.gz` and
-`SHA256SUMS` from the [v2.3.1 GitHub Release](https://github.com/phuong-tran/coakka-http-runtime-go/releases/tag/v2.3.1).
+`SHA256SUMS` from the [SDK 2.3.0 release assets](https://github.com/phuong-tran/coakka-http-runtime-go/releases/tag/v2.3.1).
 Put both files in your application directory. Compare the archive's hash with
 its line in `SHA256SUMS` before extracting it. On macOS use
 `shasum -a 256 <archive>`, on Linux use `sha256sum <archive>`, and on Windows
@@ -51,11 +56,12 @@ Run `go mod init example.com/coakka-hello` if you are starting a new module.
 From that directory, fetch the Go connector.
 
 ```sh
-go get github.com/phuong-tran/coakka-http-runtime-go/v2@v2.3.1
+go get github.com/phuong-tran/coakka-http-runtime-go/v2@v2.3.2
 ```
 
 The Go tag supplies the connector source. The matching SDK archive supplies
-the headers and shared library for cgo. Use module v2.3.1 with native SDK 2.3.0.
+the headers and shared library for cgo. Use module v2.3.2 with native SDK 2.3.0.
+The existing 2.3.0 archives and their checksums also apply to this revision.
 
 On macOS or Linux, extract the archive and set these variables in the terminal
 where you will build and run the examples. The filename below is for macOS
@@ -98,7 +104,7 @@ selected, set the SDK for this terminal before retrying the build.
 export SDKROOT="$(xcodebuild -version -sdk macosx Path)"
 ```
 
-## First request
+### First request
 
 Save this example as `main.go`. It listens on loopback and asks the runtime
 to choose an available port.
@@ -156,7 +162,78 @@ address. For example, if the server prints port `49321`, run
 `curl.exe`. The response is HTTP 200 with the body `hello Ada`.
 Press Ctrl+C in the server terminal to stop it.
 
-## Choose an HTTP version
+## Compatibility and versions
+
+### Read the version
+
+In `2.3.2`, `2.3` is the Core generation and the final `2` is the
+second Go connector revision on that generation. This revision updates
+the package documentation and uses the same native SDK and checksums as
+v2.3.1. This release uses Core SDK `2.3.0`
+with C ABI 10. [Version and SDK compatibility](https://github.com/phuong-tran/coakka-publish/blob/main/coakka-http-runtime/docs/versions.md)
+
+### Requirements
+
+Use Go 1.23 or newer, cgo, and a C11 compiler for your target. Run
+`go env GOOS GOARCH` to choose the SDK for the application you will build.
+For WSL2, select the Linux row for the architecture reported by Go.
+
+| `GOOS/GOARCH` | Platform | SDK archive suffix |
+| --- | --- | --- |
+| `darwin/arm64` | macOS 11 or newer | `macos-aarch64` |
+| `linux/amd64` | Linux x86-64, glibc 2.28 or newer | `linux-x86_64` |
+| `linux/arm64` | Linux ARM64, glibc 2.28 or newer | `linux-aarch64` |
+| `windows/amd64` | Windows x64 | `windows-x86_64` |
+| `windows/arm64` | Windows ARM64 | `windows-aarch64` |
+
+On Windows, put a cgo-compatible compiler for the selected architecture on
+`PATH` or point `CC` to it. Use a directory without spaces for the extracted SDK.
+
+## Upgrade or migrate
+
+Keep `/v2` in the module dependency and imports. To upgrade from v2.3.1,
+run the install command above and reuse your verified SDK 2.3.0. Rebuild
+the application and run its protocol smoke tests.
+[Go changelog](https://github.com/phuong-tran/coakka-http-runtime-go/blob/HEAD/CHANGELOG.md)
+
+### Upgrade from v1
+
+1. Change imports of `github.com/phuong-tran/coakka-http-runtime-go` to
+   `github.com/phuong-tran/coakka-http-runtime-go/v2`. The package name remains
+   `coakkahttp`. Update dependencies that still import the v1 connector.
+2. Update the application to use the v2.3.2 Go module and the matching 2.3.0
+   native SDK. Replace the build and runtime library paths together.
+3. Run `go mod tidy` and `go test ./...` in your application.
+
+## Features and guides
+
+| Goal | Start here |
+| --- | --- |
+| Serve APIs, static assets, SPA fallback and confined downloads | [Frontend and backend](https://github.com/phuong-tran/coakka-publish/blob/main/docs/coakka-http-runtime/explanation/frontend-and-backend.md) · [File delivery](https://github.com/phuong-tran/coakka-samples/blob/main/docs/coakka-http-runtime/guides/file-delivery.md) |
+| Send upstream HTTP requests with deadlines and cancellation | [Feature samples and coverage](https://github.com/phuong-tran/coakka-samples/blob/main/docs/coakka-http-runtime/reference/FEATURES.md#what-you-can-use-in-231) |
+| Use bounded admission, streaming and trailers, SSE or WebSocket | [Feature samples](https://github.com/phuong-tran/coakka-samples/blob/main/docs/coakka-http-runtime/reference/FEATURES.md#feature-matrix) · [Operations](https://github.com/phuong-tran/coakka-publish/blob/main/docs/coakka-http-runtime/operations/operations.md) |
+| Configure TLS/mTLS and handle credential changes | [TLS and mTLS](https://github.com/phuong-tran/coakka-publish/blob/main/docs/coakka-http-runtime/operations/tls-and-mtls.md) |
+| Observe health, accepted settings and bounded monitor data | [Monitoring](https://github.com/phuong-tran/coakka-publish/blob/main/docs/coakka-http-runtime/operations/observability-and-monitoring.md) |
+
+### Listener and protocol selection
+
+Use Standalone for one HTTP version. Use MultiProtocol for buffered
+HTTP/1.1, HTTP/2 and HTTP/3 request/reply on one TLS port. MultiProtocol uses
+TCP and UDP. Select a compatible standalone profile for streaming, SSE,
+WebSocket, mTLS or live credential reload.
+[Protocol selection and wire checks](https://github.com/phuong-tran/coakka-samples/blob/main/docs/coakka-http-runtime/guides/http-versions/README.md)
+
+### Handler swap and route updates
+
+Prepare a new binding and use `RebindHandler` with the expected route and binding generations. A request finishes with the handler
+selected for its dispatch. Later dispatch follows the accepted replacement.
+The listener, app host and selected profile determine the available controls.
+[Handler swap and hot reload](https://github.com/phuong-tran/coakka-publish/blob/main/docs/coakka-http-runtime/guides/handler-swap-and-hot-reload.md)
+
+Optional monitoring is off by default. Reserve its bounds at startup and
+read the effective configuration through the connector's inspection API.
+
+### Choose an HTTP version
 
 `Listen` in the first example starts a plain HTTP/1.1 listener.
 For HTTPS, set `Listener` on the same builder before calling `Start`:
@@ -181,7 +258,7 @@ includes standalone startup and shutdown.
 
 [HTTP/1.1](https://github.com/phuong-tran/coakka-samples/blob/main/docs/coakka-http-runtime/guides/http-versions/http1.md) · [HTTP/2](https://github.com/phuong-tran/coakka-samples/blob/main/docs/coakka-http-runtime/guides/http-versions/http2.md) · [HTTP/3](https://github.com/phuong-tran/coakka-samples/blob/main/docs/coakka-http-runtime/guides/http-versions/http3.md) · [All 3 on one port](https://github.com/phuong-tran/coakka-samples/blob/main/docs/coakka-http-runtime/guides/http-versions/multi.md)
 
-## Serve all 3 HTTP versions on one port
+### Serve all 3 HTTP versions on one port
 
 [Generate the local TLS files](https://github.com/phuong-tran/coakka-samples/blob/main/docs/coakka-http-runtime/guides/http-versions/README.md#prepare-local-tls-files) in the application module. Save this as
 `cmd/multi/main.go`, then run `go run ./cmd/multi` from the module root
@@ -238,7 +315,7 @@ Use `service.MultiProtocolListenerInfo()` to read the port and the
 protocols the service is admitting. For streaming, SSE, WebSocket, mTLS,
 or live route and TLS changes, use a supported standalone profile.
 
-## Outbound requests
+### Outbound requests
 
 With the server running, save this example as `client/main.go` in the same
 module. In another terminal with the same SDK environment, run
@@ -323,16 +400,7 @@ func call(port uint16) (err error) {
 identity. A completed HTTP response can carry a 4xx or 5xx status. Inspect
 `Reason` to distinguish it from a transport or lifecycle failure.
 
-## Upgrade from v1
-
-1. Change imports of `github.com/phuong-tran/coakka-http-runtime-go` to
-   `github.com/phuong-tran/coakka-http-runtime-go/v2`. The package name remains
-   `coakkahttp`. Update dependencies that still import the v1 connector.
-2. Update the application to use the v2.3.1 Go module and the matching 2.3.0
-   native SDK. Replace the build and runtime library paths together.
-3. Run `go mod tidy` and `go test ./...` in your application.
-
-## API reference
+### API reference
 
 Run `go doc github.com/phuong-tran/coakka-http-runtime-go/v2` in an application
 that has fetched the module. Use `Builder` for the Go service API or `Runtime`
@@ -342,7 +410,7 @@ for the lower-level pull API.
 - [Feature recipes and coverage](https://github.com/phuong-tran/coakka-samples/blob/main/docs/coakka-http-runtime/reference/FEATURES.md)
 - [Archived 1.0.0 feature recipes](https://github.com/phuong-tran/coakka-samples/blob/main/docs/coakka-http-runtime/go/integration.md#4-try-the-http-features)
 
-## Response compression
+### Response compression
 
 Configure buffered responses with
 `builder.Compression(&coakkahttp.Compression{Mode: coakkahttp.CompressionGZIP, MinimumBodyBytes: 1, GZIPLevel: 6})`
@@ -362,7 +430,7 @@ SSE. Streams remain uncompressed and bounded; an identity-refusing client
 receives HTTP 406 before an unencoded stream starts when this policy is enabled.
 Application-supplied content encoding remains application-owned.
 
-## I/O backend selection
+### I/O backend selection
 
 The default configuration leaves `Config.IOBackend` at zero, which selects the
 platform backend. On Linux this is the normal epoll path. To request io_uring:
@@ -381,7 +449,7 @@ owns eligibility, initialization, and fallback. After `Start`, read
 `RuntimeInfo()` to distinguish requested and effective backends and to inspect
 the typed fallback reason.
 
-## Supported service features
+### Supported service features
 
 The current Go surface includes:
 
@@ -404,7 +472,7 @@ All counts, queues, bodies, retained bytes, deadlines, and shutdown waits have
 construction-time bounds. Zero-valued optional limits select bounded native
 defaults.
 
-## Low-level example
+### Low-level example
 
 ```go
 runtime, err := coakkahttp.Open(coakkahttp.Config{
@@ -442,7 +510,7 @@ if event.Kind == coakkahttp.EventRequest {
 Use exactly one goroutine for each pull lane. Returned events are Go-owned
 copies: the connector releases the native lease before the method returns.
 
-## Monitoring
+### Monitoring
 
 Monitoring starts disabled. Reserve the resources that may be enabled later:
 
@@ -462,7 +530,7 @@ builder.Monitor(coakkahttp.MonitorOptions{
 bounded event reads, wait, and interrupt all delegate to the native owner.
 Monitor saturation never changes an HTTP exchange result.
 
-## Route changes
+### Route changes
 
 `Service.Routes()` and `Runtime.Routes()` return `(RouteSnapshot, error)` from
 the runtime: one complete structural generation, binding-change sequence and bounded
@@ -479,7 +547,7 @@ Application dispatch uses bounded maps keyed by handler identity. The connector
 does not linearly scan handlers on the request path; structural matching and
 route identity lookup remain native-owned.
 
-## Shutdown
+### Shutdown
 
 Outbound terminals preserve typed `OutboundReason`, `OutboundPhase`,
 `OutboundRetry` and `OutboundCertainty`, including unknown numbers. Use named
@@ -498,3 +566,43 @@ Low-level `Runtime.Close` is forced cleanup: graceful low-level use requires
 is not proof of completion; an expired drain is not graceful success.
 
 [HTTP Runtime documentation](https://github.com/phuong-tran/coakka-samples/tree/main/docs/coakka-http-runtime)
+
+## Deployment
+
+Run the app host with its matching SDK image on a supported OS and
+architecture. Use a process supervisor for LAN, bare metal, VMs and
+supported edge hosts. In containers or Kubernetes, configure ingress,
+readiness and graceful drain for each instance.
+
+For multiple replicas, the ingress or application owns discovery and
+inbound balancing. Use configured outbound targets for explicit HTTP
+upstream calls. Apply route and credential changes at each instance through
+the supported control path.
+[Multi-instance deployment and drain](https://github.com/phuong-tran/coakka-publish/blob/main/docs/coakka-http-runtime/operations/deployment-without-kubernetes.md)
+
+## Samples, benchmarks and support
+
+- [CoAkka Samples](https://github.com/phuong-tran/coakka-samples) and the [HTTP listener examples](https://github.com/phuong-tran/coakka-samples/blob/main/coakka-http-runtime/protocol-listeners/README.md).
+- [CoAkka Publish](https://github.com/phuong-tran/coakka-publish) for native SDKs, package manifests and checksums.
+- [HTTP Runtime benchmarks](https://github.com/phuong-tran/coakka-publish/blob/main/coakka-http-runtime/benchmark/README.md) and the [Pi 5 replay guide](https://github.com/phuong-tran/coakka-publish/blob/main/docs/pi5-benchmark-quickstart.md). The 2.3.1 Native → app-host benchmark uses a 32 B response body and 64 persistent HTTP/1.1 connections.
+- [HTTP Runtime documentation](https://github.com/phuong-tran/coakka-samples/tree/main/docs/coakka-http-runtime).
+
+Email [support@coakka.io](mailto:support@coakka.io) for technical help and
+[contact@coakka.io](mailto:contact@coakka.io) for general inquiries.
+[Contact and support](https://github.com/phuong-tran/coakka-samples/blob/main/docs/common/contact-and-support.md)
+
+## Sponsorship
+
+Sponsorship supports connector testing, documentation and releases.
+[Sponsor CoAkka on GitHub](https://github.com/sponsors/phuong-tran) ·
+[CoAkka on Ko-fi](https://ko-fi.com/phuongnamtran).
+For sponsorship or licensing, email [contact@coakka.io](mailto:contact@coakka.io).
+
+## License
+
+Connector code, bindings, samples and documentation use the
+[Apache License 2.0](https://github.com/phuong-tran/coakka-samples/blob/main/LICENSE).
+Native SDK artifacts use the
+[CoAkka Native Artifact License 1.2](https://github.com/phuong-tran/coakka-samples/blob/main/NATIVE-LICENSE.md).
+See the package's file-scope license and notice files.
+[Package licensing](https://github.com/phuong-tran/coakka-samples/blob/main/docs/common/package-licensing.md)
