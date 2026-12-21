@@ -991,7 +991,9 @@ func (service *Service) runPump() {
 		if returns != nil && returns.ready.Load() {
 			service.errors.add(service.flushRequestPayloads())
 		}
-		event, lease, err := service.runtime.takeDispatcherEvent(servicePollInterval)
+		var incoming dispatcherEvent
+		event, err := service.runtime.takeDispatcherEvent(servicePollInterval, &incoming)
+		lease := incoming.lease
 		if lease != nil {
 			returns = &service.requestPayloads
 		}

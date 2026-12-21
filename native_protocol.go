@@ -150,11 +150,28 @@ func (native *nativeService) releaseRequestPayload(lease *requestPayloadLease) e
 	return resultError(C.coakka_http_go_release_request(native.api, native.service, &lease.event))
 }
 
+func requestEventData(value C.coakka_http_host_bytes_t, kind EventKind, managed bool) ([]byte, error) {
+	// Service passes the typed Request to the handler. Only public pulls
+	// need a second copy of the raw REQUEST. DATA still feeds stream reads.
+	if managed && kind == EventRequest {
+		return nil, checkNativeByteRange(value)
+	}
+	return nativeBytes(value)
+}
+
+// The pump owns this wrapper for a single iteration. Handlers can retain
+// the separate Request. The stream queue keeps only copied fields and the
+// independently allocated lease descriptor, never the wrapper.
+type dispatcherEvent struct {
+	event Event
+	lease *requestPayloadLease
+}
+
 func (native *nativeService) takeEvent(timeout C.uint64_t) (*Event, error) {
 	return native.takeRequestEvent(timeout, nil)
 }
 
-func (native *nativeService) takeRequestEvent(timeout C.uint64_t, retained **requestPayloadLease) (_ *Event, returned error) {
+func (native *nativeService) takeRequestEvent(timeout C.uint64_t, managed *dispatcherEvent) (_ *Event, returned error) {
 	var source C.coakka_http_host_request_event_t
 	// The private take bridge initializes through Core before waiting. It
 	// transfers a lease only on success. Managed DATA and TRAILERS keep
@@ -163,20 +180,26 @@ func (native *nativeService) takeRequestEvent(timeout C.uint64_t, retained **req
 		return nil, err
 	}
 	kind := EventKind(source.kind)
-	if retained != nil && (kind == EventRequestData || kind == EventRequestTrailers) {
+	if managed != nil && (kind == EventRequestData || kind == EventRequestTrailers) {
 		// Keep the descriptor even on projection failure. The caller still
 		// has to return this Core credit on the dispatcher.
-		*retained = &requestPayloadLease{event: source}
+		managed.lease = &requestPayloadLease{event: source}
 	} else {
 		defer func() {
 			returned = errors.Join(returned, resultError(C.coakka_http_go_release_request(native.api, native.service, &source)))
 		}()
 	}
-	data, err := nativeBytes(source.data)
+	data, err := requestEventData(source.data, kind, managed != nil)
 	if err != nil {
 		return nil, err
 	}
-	event := &Event{
+	var event *Event
+	if managed != nil {
+		event = &managed.event
+	} else {
+		event = new(Event)
+	}
+	*event = Event{
 		Kind:             kind,
 		Exchange:         ExchangeID{Slot: uint64(source.exchange.slot), Generation: uint64(source.exchange.generation)},
 		Sequence:         uint64(source.sequence),

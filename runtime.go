@@ -389,19 +389,17 @@ func (runtime *Runtime) TakeEvent(timeout time.Duration) (*Event, error) {
 }
 
 // takeDispatcherEvent runs on Service's existing locked dispatcher.
-func (runtime *Runtime) takeDispatcherEvent(timeout time.Duration) (*Event, *requestPayloadLease, error) {
+func (runtime *Runtime) takeDispatcherEvent(timeout time.Duration, incoming *dispatcherEvent) (*Event, error) {
 	value, err := nativeDuration(timeout)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 	native, done, err := runtime.acquire()
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 	defer done.release()
-	var lease *requestPayloadLease
-	event, err := native.takeRequestEvent(value, &lease)
-	return event, lease, err
+	return native.takeRequestEvent(value, incoming)
 }
 
 // ExchangeCancelled reports whether Runtime has observed cancellation.
