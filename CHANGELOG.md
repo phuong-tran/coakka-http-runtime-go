@@ -1,5 +1,15 @@
 # CoAkka HTTP Runtime for Go changelog
 
+## 2.5.1
+
+This is the first Go connector revision for Core 2.5. It uses native SDK
+2.5.0 and ABI 10. The module path still ends in `/v2` and the minimum Go
+version remains 1.23.
+
+- Upgrade the SDK headers and shared library together and rebuild with cgo.
+- Core resumes reading subsequent HTTP/1.1 requests after a streamed upload
+  ends on a persistent connection.
+
 ## 2.3.2
 
 Second Go connector revision on Core generation **2.3**, using native SDK

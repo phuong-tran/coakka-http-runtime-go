@@ -148,12 +148,16 @@ func nativePlanService(api *C.coakka_http_go_api_t, required, adapter Capabiliti
 	}, nil
 }
 
-func nativeBytes(value C.coakka_http_host_bytes_t) ([]byte, error) {
-	if value.size == 0 {
-		return nil, nil
+func checkNativeByteRange(value C.coakka_http_host_bytes_t) error {
+	if value.size != 0 && (value.data == nil || uint64(value.size) > maximumBridgeBytes) {
+		return errors.New("native byte range is outside the Go bound")
 	}
-	if value.data == nil || uint64(value.size) > maximumBridgeBytes {
-		return nil, errors.New("native byte range is outside the Go bound")
+	return nil
+}
+
+func nativeBytes(value C.coakka_http_host_bytes_t) ([]byte, error) {
+	if err := checkNativeByteRange(value); err != nil || value.size == 0 {
+		return nil, err
 	}
 	return C.GoBytes(unsafe.Pointer(value.data), C.int(value.size)), nil
 }
